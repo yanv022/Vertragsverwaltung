@@ -40,6 +40,12 @@ mit Trigger und Zeile; der Generator bricht in diesem Fall mit Exit-Code 1 ab.
 - Alerts `ALERT_INFO` (Note), `ALERT_FEHLER` (Stop), `ALERT_FRAGE` (Caution, Ja/Nein).
 - Package `VERTRAG_UI` als Programmeinheit; Datenbankfehler werden über
   `pkg_vertrag.fehlertext` ohne `ORA-`-Präfix angezeigt.
+- Nach einem Package-Aufruf speichert `vertrag_ui.speichern` (`COMMIT_FORM` ohne
+  die Meldung `FRM-40401`). In den Triggern steht bewusst kein `ROLLBACK`: Die
+  Datenbank nimmt einen fehlgeschlagenen Aufruf selbst zurück, und Forms würde
+  mit `ROLLBACK` die Maske leeren.
+- Alerts: Forms berechnet die Größe bei kurzen Texten teils zu klein. Neue
+  Meldungen daher in der laufenden Maske prüfen.
 - Datumsfelder `DD.MM.YYYY`, Beträge `FM999G999G990D00` (mit `NLS_LANG` deutsch: `1.035,00`).
 - Blöcke auf Sichten mit Key Mode *Non-Updateable* und einem Primärschlüssel-Item.
 
@@ -58,7 +64,7 @@ Master-Detail: oben der Kunde, unten seine Verträge.
 | `STATUS` | List Item (Poplist): `AKTIV`, `GESPERRT`; Initial Value `AKTIV` |
 | `ANGELEGT_AM` | nur Anzeige, **Query Only = Yes** (Default der Datenbank greift) |
 
-**Block `VERTRAG`** (Tabelle `VERTRAG`, 8 Datensätze, tabellarisch, Order By `beginn_datum desc`)
+**Block `VERTRAG`** (Tabelle `VERTRAG`, 10 Datensätze, tabellarisch, Order By `beginn_datum desc, vertrag_id desc`)
 
 - Relation `KUNDE_VERTRAG` im Master-Block: Join `VERTRAG.KUNDE_ID = KUNDE.KUNDE_ID`.
 - Block: *Update Allowed = No*, *Delete Allowed = No*. Neue Verträge entstehen
@@ -146,7 +152,9 @@ Die Sicht `V_PRODUKT_LOV` enthält nur verkaufsfähige Tarife; der Alttarif
 - **Block `LOG`**: Tabelle `IMPORT_LOG`, 1 Datensatz, Order By `log_id desc`,
   nur Abfrage – Datum, Zähler (gesamt / angenommen / abgelehnt), Meldung.
 - **Block `FEHLER`**: Sicht `V_IMPORT_FEHLER`, 5 Datensätze, nur Abfrage.
-  Relation `LOG_FEHLER` im Block `LOG`: `FEHLER.LOG_ID = LOG.LOG_ID`.
+  Relation `LOG_FEHLER` im Block `LOG`: `FEHLER.LOG_ID = LOG.LOG_ID`. Das Item
+  `FEHLER.LOG_ID` braucht *Copy Value from Item* = `LOG.LOG_ID`, sonst zeigt die
+  Liste die Zeilen aller Läufe.
 
 | Ebene | Trigger | Zweck |
 |---|---|---|
@@ -162,21 +170,7 @@ Die Sicht `V_PRODUKT_LOV` enthält nur verkaufsfähige Tarife; der Alttarif
 |---|---|
 | ![Vorher](../docs/screenshots/03_partnerimport_vorher.png) | ![Ergebnis](../docs/screenshots/04_partnerimport_ergebnis.png) |
 
-## Demo-Ablauf (für Screenshots und Video)
+## Demo
 
-1. **Vertrag anlegen:** Maske 1, Kunde *Fischer, Julia* suchen (F7, Nachname,
-   F8). Im Vertragsblock neue Zeile: Produkt per LOV `RLV`, Beginn nächster
-   Monatserster, Laufzeit 20, Summe 150.000, monatlich. Beim Verlassen der Zeile
-   zeigt die Maske die vom Server berechnete Jahresprämie; Speichern legt den
-   Vertrag samt Prämienplan an.
-2. **Fachlichen Fehler auslösen:**
-   - Kunde *Schwarz, Jens* (gesperrt): neuer Vertrag → „Kunde 1019 ist gesperrt.
-     Neue Verträge sind nicht möglich.“
-   - Kunde *Wagner, Andreas*, Vertrag `LV-2013-000015` kündigen → „Kündigung
-     abgelehnt: 2 offene Prämie(n) …“. In der Prämienmaske die beiden roten
-     Prämien bezahlen, danach gelingt die Kündigung.
-3. **Import:** Maske 3, „Import starten“ für `MAKLER_NORD` → 3 Verträge
-   angelegt, 7 Zeilen abgelehnt, jede mit Grund (unbekannter Kunde, gesperrter
-   Kunde, ungültiges Datum, Laufzeit, Betrag, Produkt, kein Monatserster).
-   Danach „Datei laden“ und erneut „Import starten“: die bereits importierten
-   Referenzen werden als Doppellieferung (E08) abgelehnt.
+Der Rundgang durch alle Masken mit Bildschirmfotos und Tastenbelegung steht in
+[docs/DEMO.md](../docs/DEMO.md).

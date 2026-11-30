@@ -246,6 +246,7 @@ as
   is
     l_vertrag  vertrag%rowtype;
     l_anzahl   pls_integer;
+    l_rate     praemie.betrag%type;
   begin
     begin
       select *
@@ -268,11 +269,19 @@ as
         'Für Vertrag ' || l_vertrag.vertragsnummer || ' existiert bereits ein Prämienplan.');
     end if;
 
-    -- eine Fälligkeit pro Zahlungsperiode über die gesamte Laufzeit
+    l_rate := round(l_vertrag.jahrespraemie / l_vertrag.zahlweise, 2);
+
+    -- eine Fälligkeit pro Zahlungsperiode über die gesamte Laufzeit.
+    -- Die letzte Rate jedes Versicherungsjahres gleicht die Rundungsdifferenz
+    -- aus: Die Raten eines Jahres ergeben exakt die Jahresprämie.
     insert into praemie (vertrag_id, faellig_am, betrag)
     select l_vertrag.vertrag_id,
            add_months(l_vertrag.beginn_datum, (level - 1) * (12 / l_vertrag.zahlweise)),
-           round(l_vertrag.jahrespraemie / l_vertrag.zahlweise, 2)
+           case
+             when mod(level, l_vertrag.zahlweise) = 0
+             then l_vertrag.jahrespraemie - l_rate * (l_vertrag.zahlweise - 1)
+             else l_rate
+           end
       from dual
    connect by level <= l_vertrag.laufzeit_jahre * l_vertrag.zahlweise;
   end praemien_generieren;

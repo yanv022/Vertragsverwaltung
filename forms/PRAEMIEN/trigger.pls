@@ -56,26 +56,30 @@ END IF;
 -- Trigger: CTL.BTN_BEZAHLT.WHEN-BUTTON-PRESSED
 -- Markiert die aktuelle Prämie als bezahlt
 DECLARE
-  l_satz NUMBER := GET_BLOCK_PROPERTY('PRAEMIE', CURRENT_RECORD);
+  l_satz    NUMBER := GET_BLOCK_PROPERTY('PRAEMIE', CURRENT_RECORD);
+  l_faellig DATE;
 BEGIN
   IF :praemie.praemie_id IS NULL THEN
     vertrag_ui.fehler('Bitte eine Prämie auswählen.');
     RAISE FORM_TRIGGER_FAILURE;
   END IF;
 
+  -- merken: Nach dem erneuten Abfragen steht an dieser Stelle eine andere Rate
+  l_faellig := :praemie.faellig_am;
+
   BEGIN
     pkg_vertrag.praemie_bezahlen(:praemie.praemie_id, :ctl.bezahlt_am);
   EXCEPTION
     WHEN OTHERS THEN
-      ROLLBACK;
+      -- kein ROLLBACK, siehe VERTRAG_KUNDE (Button "Kündigen")
       vertrag_ui.db_fehler(SQLERRM);   -- z. B. "Prämie ... ist bereits bezahlt."
   END;
 
-  COMMIT_FORM;
+  vertrag_ui.speichern;
   vertrag_ui.abfragen('KOPF');
   vertrag_ui.abfragen('PRAEMIE');
   GO_RECORD(l_satz);
-  MESSAGE('Prämie vom ' || TO_CHAR(:praemie.faellig_am, 'DD.MM.YYYY') || ' als bezahlt gebucht.');
+  MESSAGE('Prämie vom ' || TO_CHAR(l_faellig, 'DD.MM.YYYY') || ' als bezahlt gebucht.');
 END;
 
 

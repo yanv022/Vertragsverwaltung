@@ -13,7 +13,9 @@ Forms-Anwendung: **Pflege von Forms-Masken**, **Fachlogik in PL/SQL-Packages**,
 | Datenbank | Oracle Database 23ai Free (läuft auch auf 19c/21c XE) |
 | Fachlogik | PL/SQL-Packages `PKG_VERTRAG`, `PKG_IMPORT` |
 | Oberfläche | Oracle Forms 14c (3 Masken, Master-Detail, LOV, Trigger), lauffähig auf WebLogic 14.1.2 |
-| Tests | 67 automatisierte PL/SQL-Tests, Installation von Grund auf per Skript |
+| Tests | 71 automatisierte PL/SQL-Tests, Installation von Grund auf per Skript |
+
+➡️ **[Demo: Rundgang durch die Anwendung mit Bildschirmfotos](docs/DEMO.md)**
 
 ## Inhalt
 
@@ -175,6 +177,11 @@ Beispiel: Kapitallebensversicherung (32 ‰), 100.000 EUR, Alter 35, 25 Jahre
 Der Prämienplan enthält eine Zeile pro Fälligkeit über die ganze Laufzeit
 (hier 300 Raten).
 
+**Rundung:** Die Raten werden auf Cent gerundet. Die letzte Rate jedes
+Versicherungsjahres gleicht die Differenz aus, damit die Raten eines Jahres
+exakt die Jahresprämie ergeben. Beispiel: 384,19 EUR monatlich → 11 × 32,02 EUR
+und 1 × 31,97 EUR.
+
 **Kündigung:** abgelehnt, solange bis zum Kündigungsdatum fällige Prämien offen
 sind. Nach der Kündigung entfallen die künftigen Fälligkeiten; bezahlte
 Prämien bleiben erhalten.
@@ -255,7 +262,7 @@ Maklers `MAKLER_NORD`.
 ## Tests
 
 `tests/run_tests.sql` installiert ein kleines Test-Framework (`TEST_UTIL`) und
-führt 67 Tests aus. Alle Änderungen werden zurückgerollt, der Datenbestand
+führt 71 Tests aus. Alle Änderungen werden zurückgerollt, der Datenbestand
 bleibt unverändert. Bei einem Fehler endet SQL*Plus mit Exit-Code ≠ 0.
 
 ```
@@ -275,10 +282,11 @@ bleibt unverändert. Bei einem Fehler endet SQL*Plus mit Exit-Code ≠ 0.
   [OK]     T-1 doppelt geliefert -> E08
   [OK]     Beispieldatei aus PARTNER_IN: 10 Zeilen geladen
   ...
-== Ergebnis: 67 bestanden, 0 fehlgeschlagen ==
+== Ergebnis: 71 bestanden, 0 fehlgeschlagen ==
 ```
 
-Abgedeckt sind unter anderem: korrekte Anlage mit Prämienplan, jede fachliche
+Abgedeckt sind unter anderem: korrekte Anlage mit Prämienplan,
+Rundungsausgleich der Raten, jede fachliche
 Ablehnung (-20001 bis -20022), CHECK-Constraints ohne Package, Kündigung mit
 und ohne Rückstand, doppelte Zahlung, Import mit gültigen und ungültigen
 Zeilen, Doppellieferung, Laden aus Datei.
@@ -345,7 +353,9 @@ Konfiguration, Fehlerbehebung): [`forms/INSTALLATION.md`](forms/INSTALLATION.md)
 │   ├── generator/                FormsGenerator.java (Forms JDAPI)
 │   ├── install/                  Antwortdateien, WLST-Skript für den Domain
 │   └── INSTALLATION.md           Forms 14c unter Windows einrichten
-├── docs/screenshots/             Bildschirmfotos der laufenden Masken
+├── docs/
+│   ├── DEMO.md                   Rundgang durch die Anwendung
+│   └── screenshots/              Bildschirmfotos der laufenden Masken
 └── scripts/
     ├── db-install.ps1            Installation im Docker-Container
     ├── db-test.ps1               Testlauf im Docker-Container

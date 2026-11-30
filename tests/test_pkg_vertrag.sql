@@ -82,6 +82,37 @@ begin
   test_util.pruefe_gleich('Zahlweise vierteljährlich: 10 x 4 = 40 Fälligkeiten', '40', to_char(l_anzahl));
 
   ------------------------------------------------------------------------------
+  -- Rundung: Jahresprämien, die sich nicht glatt auf die Raten verteilen
+  ------------------------------------------------------------------------------
+  -- 10.005 EUR KLV = 384,19 EUR im Jahr; 384,19 / 12 = 32,0158
+  -- 11 Raten zu 32,02, die 12. Rate gleicht aus: 31,97
+  l_dummy := pkg_vertrag.vertrag_anlegen(l_kunde_ok, 'KLV', l_beginn, 25, 10005, 12);
+
+  select count(*) into l_anzahl
+    from (select 1
+            from praemie p
+            join vertrag v on v.vertrag_id = p.vertrag_id
+           where v.vertrag_id = l_dummy
+           group by trunc(months_between(p.faellig_am, v.beginn_datum) / 12), v.jahrespraemie
+          having sum(p.betrag) <> v.jahrespraemie);
+  test_util.pruefe_gleich('Rundung: jedes Versicherungsjahr ergibt exakt die Jahresprämie', '0', to_char(l_anzahl));
+
+  select count(*) into l_anzahl from praemie where vertrag_id = l_dummy and betrag = 32.02;
+  test_util.pruefe_gleich('Rundung: 25 x 11 reguläre Raten zu 32,02', '275', to_char(l_anzahl));
+
+  select count(*) into l_anzahl
+    from praemie
+   where vertrag_id = l_dummy
+     and betrag = 31.97
+     and mod(months_between(faellig_am, l_beginn), 12) = 11;
+  test_util.pruefe_gleich('Rundung: 12. Rate jedes Jahres gleicht aus (31,97)', '25', to_char(l_anzahl));
+
+  -- 10.001 EUR KLV = 384,04 EUR im Jahr: hier wird die letzte Rate höher (32,04)
+  l_dummy := pkg_vertrag.vertrag_anlegen(l_kunde_ok, 'KLV', l_beginn, 25, 10001, 12);
+  select sum(betrag) into l_summe from praemie where vertrag_id = l_dummy;
+  test_util.pruefe_gleich('Rundung nach oben ausgeglichen: Summe = 25 x 384,04', '9601', to_char(l_summe));
+
+  ------------------------------------------------------------------------------
   -- Fachliche Ablehnungen bei der Anlage
   ------------------------------------------------------------------------------
   begin

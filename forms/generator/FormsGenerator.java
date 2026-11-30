@@ -71,7 +71,7 @@ public class FormsGenerator {
    *  Maske 1: Kunden und Verträge (Master-Detail)
    * ======================================================================== */
   static FormModule vertragKunde() throws IOException {
-    FormModule fm = neueMaske("VERTRAG_KUNDE", "Kunden und Verträge", 960, 420);
+    FormModule fm = neueMaske("VERTRAG_KUNDE", "Kunden und Verträge", 985, 420);
     programmeinheiten(fm, "bibliothek/MASTER_DETAIL.pls");
 
     // --- Master: KUNDE ------------------------------------------------------
@@ -97,7 +97,8 @@ public class FormsGenerator {
 
     // --- Detail: VERTRAG ----------------------------------------------------
     Block v = datenblock(fm, "VERTRAG", "VERTRAG", 10);
-    v.setOrderByClause("beginn_datum desc");
+    // zweites Kriterium: Sonst wechselt bei gleichem Beginn die Zeile nach dem Abfragen
+    v.setOrderByClause("beginn_datum desc, vertrag_id desc");
     v.setUpdateAllowed(false);       // Änderungen nur über Kündigung (Package)
     v.setDeleteAllowed(false);       // Verträge werden nie gelöscht
     versteckt(v, "VERTRAG_ID", NUM);
@@ -106,7 +107,7 @@ public class FormsGenerator {
     anzeige(text(v, "VERTRAGSNUMMER", CHAR, 20, 10, y, 115, "Vertragsnr.", true));
     Item prod = text(v, "PRODUKT_CODE", CHAR, 10, 130, y, 60, "Produkt", true);
     prod.setLovName("LOV_PRODUKT");
-    prod.setHint("Produkt wählen: Liste mit F9 / Strg+L");
+    prod.setHint("Produkt wählen: Liste mit Strg+L");
     Item bez = text(v, "PRODUKT_BEZ", CHAR, 100, 195, y, 180, "Bezeichnung", true);
     bez.setDatabaseItem(false);
     anzeige(bez);
@@ -114,13 +115,13 @@ public class FormsGenerator {
     beg.setFormatMask(FMT_DATUM);
     text(v, "LAUFZEIT_JAHRE", NUM, 2, 470, y, 45, "Jahre", true);
     text(v, "VERSICHERUNGSSUMME", NUM, 14, 520, y, 95, "Summe (EUR)", true).setFormatMask(FMT_BETRAG);
-    liste(v, "ZAHLWEISE", NUM, 2, 620, y, 105, "Zahlweise", true,
+    liste(v, "ZAHLWEISE", NUM, 2, 620, y, 118, "Zahlweise", true,
           new String[][] {{"jährlich", "1"}, {"halbjährlich", "2"}, {"vierteljährlich", "4"}, {"monatlich", "12"}}, "12");
-    Item pr = text(v, "JAHRESPRAEMIE", NUM, 14, 730, y, 85, "Prämie/Jahr", true);
+    Item pr = text(v, "JAHRESPRAEMIE", NUM, 14, 743, y, 85, "Prämie/Jahr", true);
     pr.setFormatMask(FMT_BETRAG);
     anzeige(pr);
-    anzeige(text(v, "STATUS", CHAR, 12, 820, y, 85, "Status", true));
-    Item off = text(v, "OFFENE_PRAEMIEN", NUM, 4, 910, y, 35, "Offen", true);
+    anzeige(text(v, "STATUS", CHAR, 12, 833, y, 102, "Status", true));
+    Item off = text(v, "OFFENE_PRAEMIEN", NUM, 4, 940, y, 35, "Offen", true);
     off.setDatabaseItem(false);
     anzeige(off);
 
@@ -278,7 +279,8 @@ public class FormsGenerator {
     nurAbfrage(fe, true);
     fe.setOrderByClause("zeile_nr");
     schluessel(versteckt(fe, "IMPORT_ID", NUM));
-    versteckt(fe, "LOG_ID", NUM);
+    // Relation: Ohne "Copy Value from Item" zeigt der Block die Zeilen aller Läufe
+    versteckt(fe, "LOG_ID", NUM).setCopyValueFromItem("LOG.LOG_ID");
     y = 310;
     anzeige(text(fe, "ZEILE_NR",         NUM,  6,    10,  y, 40,  "Zeile",    true));
     anzeige(text(fe, "PARTNER_REFERENZ", CHAR, 50,   55,  y, 110, "Referenz", true));

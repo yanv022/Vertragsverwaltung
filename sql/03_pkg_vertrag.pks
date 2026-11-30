@@ -100,7 +100,9 @@ as
     p_zahlweise           in vertrag.zahlweise%type default 12
   ) return vertrag.vertrag_id%type;
 
-  -- Erzeugt den Prämienplan (eine Zeile pro Fälligkeit über die ganze Laufzeit)
+  -- Erzeugt den Prämienplan (eine Zeile pro Fälligkeit über die ganze Laufzeit).
+  -- Raten auf Cent gerundet; die letzte Rate jedes Versicherungsjahres gleicht
+  -- die Differenz zur Jahresprämie aus.
   procedure praemien_generieren(p_vertrag_id in vertrag.vertrag_id%type);
 
   -- Kündigt (resiliert) einen Vertrag. Abgelehnt, wenn bis zum Kündigungsdatum

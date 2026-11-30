@@ -91,13 +91,14 @@ BEGIN
     l_anzahl := pkg_import.datei_laden(:ctl.partner_code, 'PARTNER_IN', :ctl.dateiname);
   EXCEPTION
     WHEN OTHERS THEN
-      ROLLBACK;
+      -- kein ROLLBACK, siehe VERTRAG_KUNDE (Button "Kündigen")
       vertrag_ui.db_fehler(SQLERRM);   -- z. B. "Datei ... nicht im Verzeichnis PARTNER_IN gefunden."
   END;
 
-  COMMIT_FORM;
+  vertrag_ui.speichern;
   vertrag_ui.abfragen('OFFEN');
-  vertrag_ui.info(l_anzahl || ' Zeile(n) aus ' || :ctl.dateiname || ' geladen.');
+  -- Dateiname in eigener Zeile, damit der Alert nicht dreizeilig wird
+  vertrag_ui.info(l_anzahl || ' Zeile(n) geladen aus' || CHR(10) || :ctl.dateiname);
 END;
 
 
@@ -111,7 +112,6 @@ BEGIN
     l_log_id := pkg_import.import_starten(:ctl.partner_code);
   EXCEPTION
     WHEN OTHERS THEN
-      ROLLBACK;
       vertrag_ui.db_fehler(SQLERRM);
   END;
 

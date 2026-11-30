@@ -125,7 +125,7 @@ BEGIN
 EXCEPTION
   WHEN NO_DATA_FOUND THEN
     vertrag_ui.fehler('Produkt ' || :vertrag.produkt_code
-                      || ' ist unbekannt oder nicht verkaufsfähig. Auswahl mit F9 (Liste).');
+                      || ' ist unbekannt oder nicht verkaufsfähig. Auswahl mit Strg+L (Liste).');
     RAISE FORM_TRIGGER_FAILURE;
 END;
 
@@ -210,21 +210,24 @@ BEGIN
     RAISE FORM_TRIGGER_FAILURE;
   END IF;
 
+  -- Zeilenumbruch mit CHR(10): Sonst schneidet der Alert die zweite Zeile ab.
   IF vertrag_ui.frage('Vertrag ' || :vertrag.vertragsnummer || ' zum '
-                      || TO_CHAR(SYSDATE, 'DD.MM.YYYY') || ' kündigen?')
+                      || TO_CHAR(SYSDATE, 'DD.MM.YYYY') || CHR(10) || 'kündigen?')
   THEN
     BEGIN
       pkg_vertrag.vertrag_kuendigen(:vertrag.vertrag_id, TRUNC(SYSDATE));
     EXCEPTION
       WHEN OTHERS THEN
-        ROLLBACK;
+        -- Kein ROLLBACK: Die Datenbank nimmt den fehlgeschlagenen Aufruf selbst
+        -- zurück. Ein ROLLBACK im Trigger würde in Forms die Maske leeren.
         vertrag_ui.db_fehler(SQLERRM);   -- z. B. "Kündigung abgelehnt: 2 offene Prämie(n) ..."
     END;
 
-    COMMIT_FORM;
+    vertrag_ui.speichern;
     vertrag_ui.abfragen('VERTRAG');
     GO_RECORD(l_satz);
-    vertrag_ui.info('Vertrag ' || :vertrag.vertragsnummer || ' wurde gekündigt.');
+    -- Statuszeile statt Alert: Forms hat diesen kurzen Text im Alert abgeschnitten
+    MESSAGE('Vertrag ' || :vertrag.vertragsnummer || ' wurde gekündigt.');
   END IF;
 END;
 

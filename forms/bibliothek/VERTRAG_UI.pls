@@ -23,6 +23,10 @@ PACKAGE vertrag_ui IS
 
   -- Fügt eine Bedingung in die WHERE-Klausel eines Blocks ein und fragt ab.
   PROCEDURE abfragen(p_block IN VARCHAR2, p_where IN VARCHAR2 DEFAULT NULL);
+
+  -- Schließt die Transaktion nach einem Package-Aufruf ab. Die Maske selbst hat
+  -- dabei keine Änderungen, deshalb wird die Meldung FRM-40401 unterdrückt.
+  PROCEDURE speichern;
 END vertrag_ui;
 
 
@@ -68,5 +72,13 @@ PACKAGE BODY vertrag_ui IS
     GO_BLOCK(p_block);
     EXECUTE_QUERY(NO_VALIDATE);
   END abfragen;
+
+  PROCEDURE speichern IS
+    l_stufe VARCHAR2(2) := :SYSTEM.MESSAGE_LEVEL;
+  BEGIN
+    :SYSTEM.MESSAGE_LEVEL := '5';    -- FRM-40401 hat die Stufe 5
+    COMMIT_FORM;
+    :SYSTEM.MESSAGE_LEVEL := l_stufe;
+  END speichern;
 
 END vertrag_ui;
