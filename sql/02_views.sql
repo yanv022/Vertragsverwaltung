@@ -1,6 +1,6 @@
 --------------------------------------------------------------------------------
 -- 02_views.sql
--- Sichten für die Masken (Forms und APEX) und für Auswertungen.
+-- Sichten für die Forms-Masken und für Auswertungen.
 --------------------------------------------------------------------------------
 
 -- Verträge mit Kunde, Produkt und offenen (fälligen, unbezahlten) Prämien

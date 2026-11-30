@@ -6,14 +6,13 @@ eines Partners (Makler) mit Fehlerprotokoll.
 
 Das Projekt zeigt die typischen Aufgaben rund um eine gewachsene
 Forms-Anwendung: **Pflege von Forms-Masken**, **Fachlogik in PL/SQL-Packages**,
-**Datenaustausch mit Partnern** und die **Vorbereitung der Modernisierung** mit
-Oracle APEX.
+**Fehlerbehandlung** und **Datenaustausch mit Partnern**.
 
 | | |
 |---|---|
 | Datenbank | Oracle Database 23ai Free (läuft auch auf 19c/21c XE) |
 | Fachlogik | PL/SQL-Packages `PKG_VERTRAG`, `PKG_IMPORT` |
-| Oberfläche | Oracle Forms 14c (3 Masken), Modernisierung mit Oracle APEX |
+| Oberfläche | Oracle Forms 14c (3 Masken, Master-Detail, LOV, Trigger) |
 | Tests | 67 automatisierte PL/SQL-Tests, Installation von Grund auf per Skript |
 
 ## Inhalt
@@ -25,15 +24,14 @@ Oracle APEX.
 - [Schnellstart mit Docker](#schnellstart-mit-docker)
 - [Tests](#tests)
 - [Oracle-Forms-Masken](#oracle-forms-masken)
-- [Modernisierung mit APEX](#modernisierung-mit-apex)
 - [Projektstruktur](#projektstruktur)
 
 ## Architektur
 
 Die Masken bleiben schlank: **Jede Geschäftsregel steht genau einmal, im
-PL/SQL-Package.** Forms, APEX und der Batch-Import rufen dieselben Prozeduren
-auf. Dadurch ist die Anwendung leicht zu warten, und die Oberfläche lässt sich
-austauschen, ohne die Logik anzufassen.
+PL/SQL-Package.** Die Forms-Masken und der Batch-Import rufen dieselben
+Prozeduren auf. Eine Regeländerung erfolgt an einer Stelle und gilt sofort für
+Masken und Import; die Masken selbst müssen dafür nicht angefasst werden.
 
 ```mermaid
 flowchart TB
@@ -41,7 +39,6 @@ flowchart TB
         F1["Forms: Kunden & Verträge"]
         F2["Forms: Prämien"]
         F3["Forms: Partnerimport"]
-        AP["APEX: Kunden & Verträge"]
     end
     CSV["CSV-Datei des Maklers<br/>Directory PARTNER_IN"]
 
@@ -57,7 +54,6 @@ flowchart TB
 
     F1 --> PV
     F2 --> PV
-    AP --> PV
     F3 --> PI
     CSV --> PI
     PI -->|"gültige Zeilen"| PV
@@ -304,12 +300,8 @@ Drei Masken für Forms 14c, Bauanleitung und kompletter Triggercode in
 Eine gemeinsame Bibliothek `VERTRAG_LIB.pll` (`VERTRAG_UI`) zeigt Meldungen und
 übersetzt Datenbankfehler in verständliche Texte.
 
-## Modernisierung mit APEX
-
-**Die Logik ändert sich nicht, nur die Oberfläche.** Die Maske „Kunden und
-Verträge“ wird in Oracle APEX nachgebaut und ruft dieselben Prozeduren auf wie
-Forms. Gegenüberstellung, Seitenaufbau und Prozesscode in
-[`apex/`](apex/README.md).
+Einrichtung von Forms 14c unter Windows (Forms Builder und lokale Ausführung
+über WebLogic): [`forms/INSTALLATION.md`](forms/INSTALLATION.md).
 
 ## Projektstruktur
 
@@ -332,8 +324,7 @@ Forms. Gegenüberstellung, Seitenaufbau und Prozesscode in
 │   └── test_pkg_import.sql       Tests des Imports
 ├── data/
 │   └── partner_import_beispiel.csv
-├── forms/                        Bauanleitung, Bibliothek und Trigger der 3 Masken
-├── apex/                         Modernisierung: Seitenaufbau und Prozesse
+├── forms/                        Installation, Bauanleitung, Bibliothek und Trigger der 3 Masken
 └── scripts/
     ├── db-install.ps1            Installation im Docker-Container
     └── db-test.ps1               Testlauf im Docker-Container

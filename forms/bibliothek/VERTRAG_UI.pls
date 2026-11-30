@@ -54,7 +54,7 @@ PACKAGE BODY vertrag_ui IS
 
   PROCEDURE db_fehler(p_sqlerrm IN VARCHAR2) IS
   BEGIN
-    -- Text-Aufbereitung im Server-Package, damit Forms und APEX gleich melden
+    -- Text-Aufbereitung im Server-Package, damit Masken und Import gleich melden
     fehler(pkg_vertrag.fehlertext(p_sqlerrm));
     RAISE FORM_TRIGGER_FAILURE;
   END db_fehler;

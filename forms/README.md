@@ -20,7 +20,8 @@ anschließend hier abgelegt (`forms/*.fmb`, kompilierte `.fmx` sind per
 ## Vorbereitung
 
 1. Datenbank installieren (siehe Haupt-README): Schema `VERTRAG_APP` mit Testdaten.
-2. Forms Builder starten, *Connect*: `vertrag_app/Vertrag_Dev_2026@//localhost:1521/FREEPDB1`.
+   Forms 14c einrichten: [INSTALLATION.md](INSTALLATION.md).
+2. Forms Builder starten, *Connect*: `vertrag_app/Vertrag_Dev_2026@VERTRAG`.
 3. **Bibliothek anlegen:** *File → New → PL/SQL Library*, Programmeinheit
    `VERTRAG_UI` (Spezifikation und Body aus `bibliothek/VERTRAG_UI.pls`) anlegen,
    als `forms/VERTRAG_LIB.pll` speichern und kompilieren.

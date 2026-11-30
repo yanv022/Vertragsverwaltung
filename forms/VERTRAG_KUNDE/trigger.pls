@@ -45,7 +45,7 @@ END;
 
 -- Trigger: KUNDE.PRE-INSERT
 -- ID vor dem Insert vergeben, damit die Detail-Verträge sie sofort erhalten.
--- (Der DEFAULT ON NULL der Spalte bleibt für SQL- und APEX-Inserts ohne ID.)
+-- (Der DEFAULT ON NULL der Spalte bleibt für SQL-Inserts ohne ID.)
 SELECT seq_kunde.NEXTVAL
   INTO :kunde.kunde_id
   FROM dual;

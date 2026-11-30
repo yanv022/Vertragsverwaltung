@@ -3,7 +3,7 @@ as
   ------------------------------------------------------------------------------
   -- PKG_VERTRAG
   -- Die gesamte Fachlogik rund um Verträge und Prämien.
-  -- Masken (Oracle Forms, APEX) und der Partnerimport rufen nur dieses Package
+  -- Die Oracle-Forms-Masken und der Partnerimport rufen nur dieses Package
   -- auf; sie enthalten selbst keine Geschäftsregeln.
   ------------------------------------------------------------------------------
 
