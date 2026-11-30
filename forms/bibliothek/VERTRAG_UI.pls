@@ -1,9 +1,10 @@
 /*******************************************************************************
- * Bibliothek VERTRAG_LIB.pll – Programmeinheit VERTRAG_UI
+ * Programmeinheit VERTRAG_UI (Package-Spezifikation und -Body)
  *
  * Gemeinsame Hilfsroutinen für alle drei Masken (Meldungen, Rückfragen,
- * Anzeige von Datenbankfehlern). Die Bibliothek wird an jede Maske angehängt
- * (Attached Libraries -> VERTRAG_LIB).
+ * Anzeige von Datenbankfehlern). Der Generator (forms/generator) übernimmt
+ * dieses Package als Programmeinheit in jede Maske; alternativ lässt es sich
+ * im Forms Builder in eine Bibliothek VERTRAG_LIB.pll legen.
  *
  * Jede Maske braucht dafür drei Alerts:
  *   ALERT_INFO    Stil "Note",    Button1 "OK"

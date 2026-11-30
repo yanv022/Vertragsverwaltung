@@ -1,0 +1,6 @@
+[ENGINE]
+Response File Version=1.0.0.0.0
+
+[GENERIC]
+ORACLE_HOME=C:\Oracle\Middleware\Oracle_Home
+INSTALL_TYPE=Forms and Reports Deployment

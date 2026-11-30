@@ -20,6 +20,7 @@
  * ========================================================================== */
 
 -- Trigger: WHEN-NEW-FORM-INSTANCE
+SET_WINDOW_PROPERTY('WIN_MAIN', WINDOW_STATE, MAXIMIZE);
 SET_WINDOW_PROPERTY('WIN_MAIN', TITLE, 'Partnerimport');
 :ctl.partner_code := 'MAKLER_NORD';
 :ctl.dateiname    := 'partner_import_beispiel.csv';
@@ -39,6 +40,36 @@ BEGIN
     MESSAGE(l_typ || '-' || TO_CHAR(l_code) || ': ' || ERROR_TEXT);
   END IF;
   RAISE FORM_TRIGGER_FAILURE;
+END;
+
+
+-- Trigger: ON-CLEAR-DETAILS
+-- Master-Detail: Fehlerliste leeren, bevor ein anderer Lauf angezeigt wird
+clear_all_master_details;
+
+
+/* ============================================================================
+ * Block LOG
+ * ========================================================================== */
+
+-- Trigger: LOG.ON-POPULATE-DETAILS
+-- Master-Detail: abgelehnte Zeilen des angezeigten Laufs abfragen (Relation LOG_FEHLER)
+DECLARE
+  recstat  VARCHAR2(20) := :SYSTEM.RECORD_STATUS;
+  startitm VARCHAR2(61) := :SYSTEM.CURSOR_ITEM;
+  rel_id   relation;
+BEGIN
+  IF recstat IN ('NEW', 'INSERT') THEN
+    RETURN;
+  END IF;
+  IF :log.log_id IS NOT NULL THEN
+    rel_id := FIND_RELATION('LOG.LOG_FEHLER');
+    query_master_details(rel_id, 'FEHLER');
+  END IF;
+  IF :SYSTEM.CURSOR_ITEM <> startitm THEN
+    GO_ITEM(startitm);
+    check_package_failure;
+  END IF;
 END;
 
 

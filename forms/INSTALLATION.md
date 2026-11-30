@@ -1,152 +1,112 @@
 # Oracle Forms 14c unter Windows einrichten
 
-Ziel: Forms Builder zum Bauen der Masken **und** lokale Ausführung der Masken
-über WebLogic, verbunden mit der Docker-Datenbank dieses Projekts.
-
-> Stand: Oracle Forms 14.1.2.0.0. Dateinamen, Pfade und Menüpunkte können je
-> nach Patchstand leicht abweichen; maßgeblich ist die Download-Seite von Oracle.
-
-## Überblick
+Diese Anleitung beschreibt den Weg, der für dieses Projekt tatsächlich
+durchgeführt und getestet wurde: Windows 11, 16 GB RAM, Oracle Forms 14.1.2,
+Datenbank im Docker-Container. Ergebnis: Forms Builder/Compiler und die lokale
+Ausführung der drei Masken über WebLogic und den Forms Standalone Launcher.
 
 ```mermaid
 flowchart LR
-    J["JDK 21"] --> I["FMW Infrastructure<br/>14.1.2"]
-    I --> F["Forms and Reports<br/>14.1.2 (Deployment)"]
-    F --> R["RCU: Repository-Schemas<br/>in FREEPDB1"]
-    R --> D["Config Wizard:<br/>Domain mit WLS_FORMS"]
-    D --> S["WebLogic starten,<br/>Masken ausführen"]
+    J["JDK 21"] --> I["FMW Infrastructure<br/>14.1.2 (silent)"]
+    I --> F["Forms and Reports<br/>14.1.2 (silent)"]
+    F --> D["Domain per WLST<br/>Vorlage Forms Development"]
+    D --> K["forms-konfigurieren.ps1"]
+    K --> G["forms-generieren.ps1<br/>.fmb + .fmx"]
+    G --> S["WebLogic starten,<br/>forms-starten.ps1"]
 ```
 
-Alles landet in **einem** Oracle Home, z. B. `C:\Oracle\Middleware\Oracle_Home`.
-Pfade ohne Leerzeichen und ohne Sonderzeichen wählen.
+Der Domain verwendet die Vorlage **Oracle Forms Development**: Forms läuft
+direkt auf dem AdminServer (eine einzige JVM, kein Managed Server) und braucht
+keine RCU-Repository-Schemas. Das spart Arbeitsspeicher und Einrichtungszeit.
 
-## Voraussetzungen
+## 1. Voraussetzungen
 
-- Windows 10/11, 64 Bit, mindestens 16 GB RAM (Datenbank und WebLogic laufen
-  gleichzeitig), etwa 15 GB freier Speicher.
-- Laufende Projektdatenbank: `docker compose up -d` und `./scripts/db-install.ps1`.
-- Ein kostenloses Oracle-Konto für den Download.
-- **JDK 21** (oder 17). Neuere Java-Versionen wie Java 25 sind für Forms 14.1.2
-  nicht zertifiziert. Das JDK nach `C:\Java\jdk-21` installieren.
+- Windows 10/11 64 Bit, 16 GB RAM (andere große Anwendungen schließen),
+  etwa 15 GB freier Speicher.
+- Projektdatenbank läuft: `docker compose up -d` und `./scripts/db-install.ps1`.
+- **JDK 21** (Forms 14.1.2 ist für JDK 17/21 zertifiziert, nicht für neuere).
+  Getestet: Oracle JDK 21.0.12 als ZIP nach `C:\Java\jdk-21` entpackt
+  (Archiv: `download.oracle.com/java/21/archive/jdk-21.0.12_windows-x64_bin.zip`).
 
-## 1. Herunterladen
+## 2. Herunterladen (Oracle-Konto nötig)
 
-Auf oracle.com unter *Oracle Forms → Downloads*, Version 14.1.2.0.0:
+Auf edelivery.oracle.com suchen, Plattform *Microsoft Windows x64*:
 
-1. **Oracle Fusion Middleware Infrastructure 14.1.2.0.0** (generisch, `.jar`)
-2. **Oracle Forms and Reports 14.1.2.0.0** für Microsoft Windows x64 (`.exe`)
+| Paket | Datei | Inhalt |
+|---|---|---|
+| Oracle Fusion Middleware Infrastructure 14.1.2.0.0 | `V1045135-01.zip` (2,1 GB) | `fmw_14.1.2.0.0_infrastructure.jar` |
+| Oracle Forms and Reports 14.1.2.0.0 | `V1045122-01.zip` (1,3 GB) | `setup_fmw_14.1.2.0.0_fr_win64.exe` |
 
-Beide ZIP-Dateien z. B. nach `C:\Install` entpacken.
+Beide nach `C:\Install\infra` bzw. `C:\Install\forms` entpacken.
 
-## 2. Infrastructure installieren
+## 3. Installation (still, als Administrator)
 
-Eingabeaufforderung **als Administrator**:
+Die Antwortdateien liegen in [`install/`](install/). Beide Produkte kommen in
+**dasselbe** Oracle Home `C:\Oracle\Middleware\Oracle_Home`, zuerst Infrastructure:
 
 ```bat
-C:\Java\jdk-21\bin\java -jar C:\Install\fmw_14.1.2.0.0_infrastructure.jar
+C:\Java\jdk-21\bin\java -jar C:\Install\infra\fmw_14.1.2.0.0_infrastructure.jar -silent -responseFile <Projekt>\forms\install\infra.rsp
+C:\Install\forms\setup_fmw_14.1.2.0.0_fr_win64.exe -silent -responseFile <Projekt>\forms\install\forms.rsp -jreLoc C:\Java\jdk-21
 ```
 
-- Oracle Home: `C:\Oracle\Middleware\Oracle_Home`
-- Installationstyp: *Fusion Middleware Infrastructure*
+Erfolg steht jeweils im Log (`… erfolgreich abgeschlossen`). Danach liegen
+`frmbld.exe` (Builder) und `frmcmp.exe` (Compiler) in `Oracle_Home\bin`.
 
-## 3. Forms and Reports installieren
-
-Die entpackte `.exe` als Administrator starten.
-
-- **Dasselbe** Oracle Home wie in Schritt 2
-- Installationstyp: *Forms and Reports Deployment* (enthält den Forms Builder
-  und die Laufzeit; *Standalone Forms Builder* reicht nicht zum Ausführen)
-
-## 4. Repository-Schemas anlegen (RCU)
-
-Die Docker-Datenbank muss laufen.
+## 4. Domain anlegen (WLST)
 
 ```bat
-C:\Oracle\Middleware\Oracle_Home\oracle_common\bin\rcu.bat
+set JAVA_HOME=C:\Java\jdk-21
+set WLS_ADMIN_PWD=<Admin-Passwort>
+C:\Oracle\Middleware\Oracle_Home\oracle_common\common\bin\wlst.cmd <Projekt>\forms\install\create_forms_domain.py
 ```
 
-| Feld | Wert |
-|---|---|
-| Aktion | Create Repository → System Load and Product Load |
-| Datenbank | Oracle Database, Host `localhost`, Port `1521`, Service `FREEPDB1` |
-| Benutzer | `SYS`, Rolle `SYSDBA`, Passwort aus `docker-compose.yml` |
-| Präfix | `DEV` |
-| Komponenten | Common Infrastructure Services (STB), Oracle Platform Security Services (OPSS), Audit Services (IAU, IAU_APPEND, IAU_VIEWER), WebLogic Services (WLS) |
-| Schema-Passwort | ein eigenes Passwort für alle Schemas, gut notieren |
+Das Skript wählt die Vorlagen *Basic WebLogic Server Domain* und *Oracle Forms
+Development*, setzt den Entwicklungsmodus und ordnet den AdminServer der
+Maschine `AdminServerMachine` zu (dort ist die Forms-Instanz `forms1`
+registriert).
 
-## 5. Domain anlegen (Config Wizard)
+## 5. Forms für das Projekt konfigurieren
 
-```bat
-C:\Oracle\Middleware\Oracle_Home\oracle_common\common\bin\config.cmd
+```powershell
+./scripts/forms-konfigurieren.ps1
 ```
 
-1. *Create a new domain*: `C:\Oracle\Middleware\user_projects\domains\forms_domain`
-2. Template **Oracle Forms – 14.1.2.0.0** auswählen (abhängige Templates werden
-   automatisch mitgewählt).
-3. Administrator `weblogic` mit Passwort; Domain-Modus *Development*; JDK
-   `C:\Java\jdk-21`.
-4. Database Configuration Type *RCU Data*: Host `localhost`, Port `1521`,
-   Service `FREEPDB1`, Schema Owner `DEV_STB`, Schema-Passwort aus Schritt 4 →
-   *Get RCU Configuration*.
-5. Managed Server `WLS_FORMS` mit Port `9001` übernehmen.
+Das Skript legt den TNS-Alias `VERTRAG` an, korrigiert `default.env`
+(`FORMS_INSTANCE`, `FORMS_PATH=C:\vertrag\forms`, `NLS_LANG` deutsch/UTF-8),
+ergänzt `formsweb.cfg` um den Abschnitt `[vertrag]` und kopiert die
+Tastatur-Ressourcendateien (`fmrweb_utf8.res` …) in die Forms-Instanz.
 
 ## 6. WebLogic starten
 
-Zwei Eingabeaufforderungen:
-
 ```bat
-cd C:\Oracle\Middleware\user_projects\domains\forms_domain\bin
-startWebLogic.cmd
+set JAVA_HOME=C:\Java\jdk-21
+set USER_MEM_ARGS=-Xms512m -Xmx1280m -XX:MaxMetaspaceSize=512m
+C:\Oracle\Middleware\user_projects\domains\forms_domain\bin\startWebLogic.cmd
 ```
 
-```bat
-cd C:\Oracle\Middleware\user_projects\domains\forms_domain\bin
-startManagedWebLogic.cmd WLS_FORMS http://localhost:7001
+Bereit, sobald `Server state changed to RUNNING` erscheint. Das Konsolenfenster
+offen lassen (Strg+C beendet WebLogic). Prüfen: `http://localhost:7001/forms/frmservlet`.
+
+## 7. Masken erzeugen und starten
+
+```powershell
+./scripts/forms-generieren.ps1   # .fmb erzeugen und zu .fmx kompilieren (nach C:\vertrag\forms)
+./scripts/forms-starten.ps1      # Anwendung im Forms Standalone Launcher öffnen
 ```
 
-Prüfen: `http://localhost:9001/forms/frmservlet` antwortet. Die Verwaltung
-(Fusion Middleware Control) liegt unter `http://localhost:7001/em`.
+Einzelne Maske direkt öffnen, z. B. die Prämien eines Vertrags:
+`http://localhost:7001/forms/frmservlet?config=vertrag&form=PRAEMIEN&otherparams=p_vertrag_id=15`
+(als `-url` für `frmsal.jar`).
 
-## 7. Verbindung zur Projektdatenbank
+## Fehlerbehebung (alle hier tatsächlich aufgetreten)
 
-In `C:\Oracle\Middleware\user_projects\domains\forms_domain\config\fmwconfig\tnsnames.ora`
-(Datei anlegen, falls sie fehlt):
-
-```
-VERTRAG =
-  (DESCRIPTION =
-    (ADDRESS = (PROTOCOL = TCP)(HOST = localhost)(PORT = 1521))
-    (CONNECT_DATA = (SERVICE_NAME = FREEPDB1)))
-```
-
-Forms Builder über das Startmenü öffnen, *File → Connect*:
-Benutzer `vertrag_app`, Passwort `Vertrag_Dev_2026`, Datenbank `VERTRAG`.
-
-## 8. Masken ausführen
-
-1. Den Ordner `forms` des Projekts nach `C:\vertrag\forms` kopieren (Forms mag
-   keine Pfade mit Leerzeichen oder `#`). Dort liegen später `.fmb`, `.fmx`
-   und `VERTRAG_LIB.pll`/`.plx`.
-2. In Fusion Middleware Control (`http://localhost:7001/em`) → *Forms* →
-   *Environment Configuration*: in `default.env` den Pfad `C:\vertrag\forms`
-   an `FORMS_PATH` anhängen.
-3. *Web Configuration* (`formsweb.cfg`): neuen Abschnitt `vertrag` mit
-   `form=VERTRAG_KUNDE.fmx` und `userid=vertrag_app/Vertrag_Dev_2026@VERTRAG`.
-4. Start über den Forms Standalone Launcher (FSAL): `frmsal.jar` von
-   `http://localhost:9001/forms/html/fsal.htm` laden, dann
-
-   ```bat
-   C:\Java\jdk-21\bin\java -jar frmsal.jar -url "http://localhost:9001/forms/frmservlet?config=vertrag"
-   ```
-
-## Fehlerbehebung
-
-| Symptom | Abhilfe |
-|---|---|
-| Installer startet nicht / Java-Fehler | JDK 21 statt Java 25 verwenden, Aufruf mit vollem Pfad zu `java.exe` |
-| RCU bemängelt `PROCESSES` oder `OPEN_CURSORS` | als SYS: `alter system set processes=500 scope=spfile;` und `alter system set open_cursors=1000 scope=both;`, danach `docker restart vertrag-db` |
-| RCU scheitert an fehlenden Datenbankkomponenten | in `docker-compose.yml` das Image `gvenzl/oracle-free:23` (ohne `-slim`) verwenden, `docker compose down -v`, neu starten und `db-install.ps1` erneut ausführen |
-| `ORA-12154` beim Verbinden | Eintrag `VERTRAG` in `tnsnames.ora` prüfen; testweise als Datenbank `localhost:1521/FREEPDB1` eingeben |
-| `FRM-40010` Maske nicht gefunden | `FORMS_PATH` in `default.env` prüfen, `.fmx` neu erzeugen |
-
-Danach geht es mit der [Bauanleitung der Masken](README.md) weiter.
+| Meldung | Ursache | Lösung |
+|---|---|---|
+| Installer: falsche Java-Version | Java 25 nicht zertifiziert | JDK 21 verwenden (`-jreLoc` bzw. voller Pfad) |
+| `FRM-93131: Basis-HTML-Datei basejpi.htm/basesaa.txt nicht gefunden` | per WLST angelegter Domain hat `FORMS_INSTANCE=…\instances\null` | `forms-konfigurieren.ps1` (absolute Pfade in `[vertrag]`, `default.env` korrigiert) |
+| `FRM-93500: unerwarteter Fehler beim Versuch, den Runtime-Prozess zu erstellen` (`NullPointerException` in `RunformProcess.mergeEnv`) | AdminServer keiner Maschine zugeordnet → kein Forms-Instanzname | AdminServer `AdminServerMachine` zuordnen (im WLST-Skript enthalten), WebLogic neu starten |
+| `Fehler beim Öffnen der Oracle*Terminal-Datei fmrweb_utf8` | Ressourcendateien fehlen in der Forms-Instanz | `forms-konfigurieren.ps1` (Kopie aus `forms\templates\resource`) |
+| `FRM-30087: Formdatei … kann nicht erstellt werden` | laufende Sitzung hält die `.fmx` offen | Anwendung schließen bzw. `frmweb`-Prozesse beenden, neu generieren |
+| `FRM-92220: Zugriff auf Systemzwischenablage verweigert` | Windows-Sitzung gesperrt | harmlos; bei entsperrtem Bildschirm verschwindet die Meldung |
+| RCU: „Oracle Database … nicht zertifiziert" bei DB 23.26 | RCU vergleicht Versionsnummern als Text (`'23.26' < '23.4'`) | nur für die Vorlage *Oracle Forms* (mit Managed Server) relevant; die hier verwendete Development-Vorlage braucht kein RCU |
+| Docker-Container stoppt | zu wenig freier Arbeitsspeicher | Browser/andere Programme schließen, `docker start vertrag-db` |

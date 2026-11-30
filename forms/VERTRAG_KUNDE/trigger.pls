@@ -18,6 +18,7 @@
 
 -- Trigger: WHEN-NEW-FORM-INSTANCE
 SET_WINDOW_PROPERTY(FORMS_MDI_WINDOW, TITLE, 'Vertragsverwaltung');
+SET_WINDOW_PROPERTY('WIN_MAIN', WINDOW_STATE, MAXIMIZE);
 SET_WINDOW_PROPERTY('WIN_MAIN', TITLE, 'Kunden und Verträge');
 GO_BLOCK('KUNDE');
 EXECUTE_QUERY;
@@ -39,9 +40,34 @@ BEGIN
 END;
 
 
+-- Trigger: ON-CLEAR-DETAILS
+-- Master-Detail: Verträge leeren, bevor ein anderer Kunde angezeigt wird
+clear_all_master_details;
+
+
 /* ============================================================================
  * Block KUNDE
  * ========================================================================== */
+
+-- Trigger: KUNDE.ON-POPULATE-DETAILS
+-- Master-Detail: Verträge des aktuellen Kunden abfragen (Relation KUNDE_VERTRAG)
+DECLARE
+  recstat  VARCHAR2(20) := :SYSTEM.RECORD_STATUS;
+  startitm VARCHAR2(61) := :SYSTEM.CURSOR_ITEM;
+  rel_id   relation;
+BEGIN
+  IF recstat IN ('NEW', 'INSERT') THEN
+    RETURN;
+  END IF;
+  IF :kunde.kunde_id IS NOT NULL THEN
+    rel_id := FIND_RELATION('KUNDE.KUNDE_VERTRAG');
+    query_master_details(rel_id, 'VERTRAG');
+  END IF;
+  IF :SYSTEM.CURSOR_ITEM <> startitm THEN
+    GO_ITEM(startitm);
+    check_package_failure;
+  END IF;
+END;
 
 -- Trigger: KUNDE.PRE-INSERT
 -- ID vor dem Insert vergeben, damit die Detail-Verträge sie sofort erhalten.

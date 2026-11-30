@@ -12,7 +12,7 @@ Forms-Anwendung: **Pflege von Forms-Masken**, **Fachlogik in PL/SQL-Packages**,
 |---|---|
 | Datenbank | Oracle Database 23ai Free (läuft auch auf 19c/21c XE) |
 | Fachlogik | PL/SQL-Packages `PKG_VERTRAG`, `PKG_IMPORT` |
-| Oberfläche | Oracle Forms 14c (3 Masken, Master-Detail, LOV, Trigger) |
+| Oberfläche | Oracle Forms 14c (3 Masken, Master-Detail, LOV, Trigger), lauffähig auf WebLogic 14.1.2 |
 | Tests | 67 automatisierte PL/SQL-Tests, Installation von Grund auf per Skript |
 
 ## Inhalt
@@ -285,23 +285,37 @@ Zeilen, Doppellieferung, Laden aus Datei.
 
 ## Oracle-Forms-Masken
 
-Drei Masken für Forms 14c, Bauanleitung und kompletter Triggercode in
+Drei Masken für **Oracle Forms 14c (14.1.2)**, kompiliert und lauffähig auf
+WebLogic getestet. Details, Triggerübersicht und Demo-Ablauf in
 [`forms/`](forms/README.md):
 
 1. **Kunden und Verträge** (`VERTRAG_KUNDE.fmb`): Master-Detail Kunde → Verträge,
    LOV für das Produkt, `WHEN-VALIDATE-ITEM`-Prüfungen, Prämienvorschau vom
    Server in `WHEN-VALIDATE-RECORD`, `ON-INSERT` ruft `PKG_VERTRAG.VERTRAG_ANLEGEN`,
    Button „Kündigen“.
-2. **Prämien** (`PRAEMIEN.fmb`): Prämienplan eines Vertrags, überfällige Raten rot,
-   Button „Als bezahlt buchen“.
+2. **Prämien** (`PRAEMIEN.fmb`): Prämienplan eines Vertrags, überfällige Raten rot
+   und oben, Button „Als bezahlt buchen“.
 3. **Partnerimport** (`PARTNER_IMPORT.fmb`): „Datei laden“, „Import starten“,
-   Ergebnis aus `IMPORT_LOG` und Liste der abgelehnten Zeilen.
+   Ergebnis aus `IMPORT_LOG` und Master-Detail-Liste der abgelehnten Zeilen.
 
-Eine gemeinsame Bibliothek `VERTRAG_LIB.pll` (`VERTRAG_UI`) zeigt Meldungen und
-übersetzt Datenbankfehler in verständliche Texte.
+| Prämien eines Vertrags mit Rückstand | Partnerimport: Ergebnis |
+|---|---|
+| ![Prämien](docs/screenshots/02_praemien.png) | ![Partnerimport](docs/screenshots/04_partnerimport_ergebnis.png) |
 
-Einrichtung von Forms 14c unter Windows (Forms Builder und lokale Ausführung
-über WebLogic): [`forms/INSTALLATION.md`](forms/INSTALLATION.md).
+Die `.fmb` werden mit der Forms **JDAPI** erzeugt
+([`forms/generator/FormsGenerator.java`](forms/generator/FormsGenerator.java)):
+Blöcke, Items, Layout, LOV, Relationen und Alerts im Java-Code, der PL/SQL-Code
+unverändert aus den `.pls`-Dateien. So sind Repository und Masken immer auf
+demselben Stand, und jede Änderung ist im Diff lesbar. Die Masken lassen sich
+ganz normal im Forms Builder öffnen.
+
+```powershell
+./scripts/forms-generieren.ps1   # .fmb erzeugen und gegen die Datenbank zu .fmx kompilieren
+./scripts/forms-starten.ps1      # Anwendung im Forms Standalone Launcher öffnen
+```
+
+Einrichtung von Forms 14c unter Windows (stille Installation, Domain per WLST,
+Konfiguration, Fehlerbehebung): [`forms/INSTALLATION.md`](forms/INSTALLATION.md).
 
 ## Projektstruktur
 
@@ -324,8 +338,18 @@ Einrichtung von Forms 14c unter Windows (Forms Builder und lokale Ausführung
 │   └── test_pkg_import.sql       Tests des Imports
 ├── data/
 │   └── partner_import_beispiel.csv
-├── forms/                        Installation, Bauanleitung, Bibliothek und Trigger der 3 Masken
+├── forms/
+│   ├── *.fmb                     die drei Masken (generiert, im Forms Builder bearbeitbar)
+│   ├── VERTRAG_KUNDE/, PRAEMIEN/, PARTNER_IMPORT/   Trigger je Maske (trigger.pls)
+│   ├── bibliothek/               VERTRAG_UI, Master-Detail-Programmeinheiten
+│   ├── generator/                FormsGenerator.java (Forms JDAPI)
+│   ├── install/                  Antwortdateien, WLST-Skript für den Domain
+│   └── INSTALLATION.md           Forms 14c unter Windows einrichten
+├── docs/screenshots/             Bildschirmfotos der laufenden Masken
 └── scripts/
     ├── db-install.ps1            Installation im Docker-Container
-    └── db-test.ps1               Testlauf im Docker-Container
+    ├── db-test.ps1               Testlauf im Docker-Container
+    ├── forms-konfigurieren.ps1   Forms-Laufzeit für das Projekt einrichten
+    ├── forms-generieren.ps1      Masken erzeugen und kompilieren
+    └── forms-starten.ps1         Anwendung starten (FSAL)
 ```

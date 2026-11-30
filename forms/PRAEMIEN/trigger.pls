@@ -14,10 +14,13 @@
  * ========================================================================== */
 
 -- Trigger: WHEN-NEW-FORM-INSTANCE
+SET_WINDOW_PROPERTY('WIN_MAIN', WINDOW_STATE, MAXIMIZE);
 SET_WINDOW_PROPERTY('WIN_MAIN', TITLE, 'Prämien');
 :ctl.bezahlt_am := TRUNC(SYSDATE);
 vertrag_ui.abfragen('KOPF',    'vertrag_id = ' || :PARAMETER.p_vertrag_id);
-vertrag_ui.abfragen('PRAEMIE', 'vertrag_id = ' || :PARAMETER.p_vertrag_id);
+-- überfällige Prämien stehen oben (ORDER BY im Block); Zukunft max. 12 Monate
+vertrag_ui.abfragen('PRAEMIE', 'vertrag_id = ' || :PARAMETER.p_vertrag_id
+                               || ' AND faellig_am <= ADD_MONTHS(TRUNC(SYSDATE), 12)');
 
 
 -- Trigger: ON-ERROR  (wie in VERTRAG_KUNDE)

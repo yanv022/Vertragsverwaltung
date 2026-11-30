@@ -1,10 +1,11 @@
-# Oracle-Forms-Masken – Bauanleitung
+# Oracle-Forms-Masken
 
-Die drei Masken werden im **Forms Builder 14c** gebaut. Dieser Ordner enthält den
-vollständigen PL/SQL-Code (Bibliothek und alle Trigger) sowie die Eigenschaften
-der Blöcke und Felder. Die `.fmb`-Dateien entstehen beim Nachbauen und werden
-anschließend hier abgelegt (`forms/*.fmb`, kompilierte `.fmx` sind per
-`.gitignore` ausgeschlossen).
+Drei Masken für **Oracle Forms 14c** (14.1.2), kompiliert und lauffähig getestet.
+Die `.fmb`-Dateien in diesem Ordner werden mit der Forms **JDAPI** (Java Design
+API von Oracle) erzeugt: [`generator/FormsGenerator.java`](generator/FormsGenerator.java)
+legt Blöcke, Items, Layout, LOV, Relationen, Alerts und Visual Attributes an und
+übernimmt den PL/SQL-Code unverändert aus den `.pls`-Dateien. Die `.fmb` lassen
+sich ganz normal im Forms Builder öffnen und weiterbearbeiten.
 
 > Grundsatz: **Die Masken enthalten keine Geschäftsregeln.** Prüfen, Tarifieren,
 > Anlegen, Kündigen und Importieren erledigen `PKG_VERTRAG` und `PKG_IMPORT`.
@@ -12,30 +13,35 @@ anschließend hier abgelegt (`forms/*.fmb`, kompilierte `.fmx` sind per
 
 | Datei | Inhalt |
 |---|---|
-| [`bibliothek/VERTRAG_UI.pls`](bibliothek/VERTRAG_UI.pls) | Bibliothek `VERTRAG_LIB.pll`: Meldungen, Rückfragen, Fehleranzeige |
+| `VERTRAG_KUNDE.fmb`, `PRAEMIEN.fmb`, `PARTNER_IMPORT.fmb` | die drei Masken (generiert) |
 | [`VERTRAG_KUNDE/trigger.pls`](VERTRAG_KUNDE/trigger.pls) | Maske 1: Kunden und Verträge (Master-Detail, LOV) |
 | [`PRAEMIEN/trigger.pls`](PRAEMIEN/trigger.pls) | Maske 2: Prämienplan, Zahlung buchen |
 | [`PARTNER_IMPORT/trigger.pls`](PARTNER_IMPORT/trigger.pls) | Maske 3: Partnerimport mit Protokoll und Fehlerliste |
+| [`bibliothek/VERTRAG_UI.pls`](bibliothek/VERTRAG_UI.pls) | Package `VERTRAG_UI`: Meldungen, Rückfragen, Fehleranzeige (in jeder Maske) |
+| [`bibliothek/MASTER_DETAIL.pls`](bibliothek/MASTER_DETAIL.pls) | Koordination der Relationen (wie vom Forms Builder erzeugt) |
+| [`generator/FormsGenerator.java`](generator/FormsGenerator.java) | Erzeugt und kompiliert die Masken |
+| [`install/`](install/) | Antwortdateien und WLST-Skript für die Installation |
+| [INSTALLATION.md](INSTALLATION.md) | Forms 14c unter Windows einrichten (getestet) |
 
-## Vorbereitung
+## Erzeugen, kompilieren, starten
 
-1. Datenbank installieren (siehe Haupt-README): Schema `VERTRAG_APP` mit Testdaten.
-   Forms 14c einrichten: [INSTALLATION.md](INSTALLATION.md).
-2. Forms Builder starten, *Connect*: `vertrag_app/Vertrag_Dev_2026@VERTRAG`.
-3. **Bibliothek anlegen:** *File → New → PL/SQL Library*, Programmeinheit
-   `VERTRAG_UI` (Spezifikation und Body aus `bibliothek/VERTRAG_UI.pls`) anlegen,
-   als `forms/VERTRAG_LIB.pll` speichern und kompilieren.
-4. In jeder Maske: *Attached Libraries → VERTRAG_LIB* (Pfad entfernen: *Yes*).
-5. In jeder Maske drei **Alerts** anlegen:
+```powershell
+./scripts/forms-generieren.ps1   # .fmb + .fmx nach C:\vertrag\forms, .fmb zusätzlich hierher
+./scripts/forms-starten.ps1      # Anwendung im Forms Standalone Launcher
+```
 
-   | Alert | Stil | Buttons |
-   |---|---|---|
-   | `ALERT_INFO` | Note | OK |
-   | `ALERT_FEHLER` | Stop | OK |
-   | `ALERT_FRAGE` | Caution | Ja, Nein |
+Ein Trigger wird in der passenden `trigger.pls` geändert (Abschnitt
+`-- Trigger: BLOCK.ITEM.NAME`), dann neu generiert. Der Compiler meldet Fehler
+mit Trigger und Zeile; der Generator bricht in diesem Fall mit Exit-Code 1 ab.
 
-6. Ein Fenster `WIN_MAIN` mit Canvas `CAN_MAIN` je Maske. Datumsfelder mit
-   Formatmaske `DD.MM.YYYY`, Beträge mit `FM999G999G990D00`.
+## Gemeinsame Elemente jeder Maske
+
+- Fenster `WIN_MAIN` mit Canvas `CAN_MAIN`, Koordinaten in Pixel, Menü `DEFAULT&SMARTBAR`.
+- Alerts `ALERT_INFO` (Note), `ALERT_FEHLER` (Stop), `ALERT_FRAGE` (Caution, Ja/Nein).
+- Package `VERTRAG_UI` als Programmeinheit; Datenbankfehler werden über
+  `pkg_vertrag.fehlertext` ohne `ORA-`-Präfix angezeigt.
+- Datumsfelder `DD.MM.YYYY`, Beträge `FM999G999G990D00` (mit `NLS_LANG` deutsch: `1.035,00`).
+- Blöcke auf Sichten mit Key Mode *Non-Updateable* und einem Primärschlüssel-Item.
 
 ## Maske 1: `VERTRAG_KUNDE.fmb` – Kunden und Verträge
 
@@ -91,6 +97,8 @@ Die Sicht `V_PRODUKT_LOV` enthält nur verkaufsfähige Tarife; der Alttarif
 |---|---|---|
 | Formular | `WHEN-NEW-FORM-INSTANCE` | Fenstertitel, Kunden abfragen |
 | Formular | `ON-ERROR` | Datenbankfehler beim Speichern verständlich anzeigen |
+| Formular | `ON-CLEAR-DETAILS` | Master-Detail: Verträge leeren (`clear_all_master_details`) |
+| `KUNDE` | `ON-POPULATE-DETAILS` | Master-Detail: Verträge abfragen (`query_master_details`) |
 | `KUNDE` | `PRE-INSERT` | ID aus `SEQ_KUNDE` |
 | `KUNDE.GEBURTSDATUM` | `WHEN-VALIDATE-ITEM` | nicht in der Zukunft |
 | `KUNDE.PLZ` | `WHEN-VALIDATE-ITEM` | 5 Ziffern |
@@ -110,9 +118,10 @@ Die Sicht `V_PRODUKT_LOV` enthält nur verkaufsfähige Tarife; der Alttarif
 - **Block `KOPF`**: Sicht `V_VERTRAG_UEBERSICHT`, 1 Datensatz, nur Abfrage
   (Insert/Update/Delete Allowed = No). Felder: Vertragsnummer, Kunde, Produkt,
   Status, Jahresprämie, Zahlweise, offene Prämien, offener Betrag.
-- **Block `PRAEMIE`**: Tabelle `PRAEMIE`, 12 Datensätze tabellarisch, nur Abfrage,
-  Order By `faellig_am`. Felder `FAELLIG_AM`, `BETRAG`, `BEZAHLT` (Check Box J/N,
-  nur Anzeige), `BEZAHLT_AM`; `PRAEMIE_ID` nicht sichtbar.
+- **Block `PRAEMIE`**: Tabelle `PRAEMIE`, 12 Datensätze tabellarisch, nur Abfrage.
+  Überfällige Prämien zuerst, danach absteigend bis 12 Monate in die Zukunft.
+  Felder `FAELLIG_AM`, `BETRAG`, `BEZAHLT` (Check Box J/N, nur Anzeige),
+  `BEZAHLT_AM`; `PRAEMIE_ID` nicht sichtbar.
 - **Block `CTL`**: Feld `BEZAHLT_AM` (Date), Buttons `BTN_BEZAHLT`
   („Als bezahlt buchen“) und `BTN_ZURUECK`.
 - Visual Attribute `VA_UEBERFAELLIG`: Schrift rot und fett.
@@ -125,6 +134,8 @@ Die Sicht `V_PRODUKT_LOV` enthält nur verkaufsfähige Tarife; der Alttarif
 | `CTL.BTN_BEZAHLT` | `WHEN-BUTTON-PRESSED` | `PKG_VERTRAG.PRAEMIE_BEZAHLEN`, neu abfragen |
 | `CTL.BTN_ZURUECK` | `WHEN-BUTTON-PRESSED` | `EXIT_FORM` |
 
+![Prämien](../docs/screenshots/02_praemien.png)
+
 ## Maske 3: `PARTNER_IMPORT.fmb` – Partnerimport
 
 - **Block `CTL`**: Felder `PARTNER_CODE`, `DATEINAME`; Buttons
@@ -134,16 +145,22 @@ Die Sicht `V_PRODUKT_LOV` enthält nur verkaufsfähige Tarife; der Alttarif
   tabellarisch, nur Abfrage – Zeilen, die auf die Verarbeitung warten.
 - **Block `LOG`**: Tabelle `IMPORT_LOG`, 1 Datensatz, Order By `log_id desc`,
   nur Abfrage – Datum, Zähler (gesamt / angenommen / abgelehnt), Meldung.
-- **Block `FEHLER`**: Sicht `V_IMPORT_FEHLER`, 8 Datensätze, nur Abfrage.
+- **Block `FEHLER`**: Sicht `V_IMPORT_FEHLER`, 5 Datensätze, nur Abfrage.
   Relation `LOG_FEHLER` im Block `LOG`: `FEHLER.LOG_ID = LOG.LOG_ID`.
 
 | Ebene | Trigger | Zweck |
 |---|---|---|
 | Formular | `WHEN-NEW-FORM-INSTANCE` | Vorbelegung, offene Zeilen und letzten Lauf zeigen |
 | Formular | `ON-ERROR` | wie Maske 1 |
+| Formular | `ON-CLEAR-DETAILS` | Master-Detail: Fehlerliste leeren |
+| `LOG` | `ON-POPULATE-DETAILS` | Master-Detail: abgelehnte Zeilen des Laufs abfragen |
 | `CTL.BTN_DATEI_LADEN` | `WHEN-BUTTON-PRESSED` | `PKG_IMPORT.DATEI_LADEN` aus `PARTNER_IN` |
 | `CTL.BTN_IMPORT_STARTEN` | `WHEN-BUTTON-PRESSED` | `PKG_IMPORT.IMPORT_STARTEN`, Ergebnis anzeigen |
 | `CTL.BTN_ZURUECK` | `WHEN-BUTTON-PRESSED` | `EXIT_FORM` |
+
+| Vor dem Import | Nach „Import starten“ |
+|---|---|
+| ![Vorher](../docs/screenshots/03_partnerimport_vorher.png) | ![Ergebnis](../docs/screenshots/04_partnerimport_ergebnis.png) |
 
 ## Demo-Ablauf (für Screenshots und Video)
 
