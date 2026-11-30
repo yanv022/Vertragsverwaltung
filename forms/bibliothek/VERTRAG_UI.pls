@@ -1,0 +1,71 @@
+/*******************************************************************************
+ * Bibliothek VERTRAG_LIB.pll – Programmeinheit VERTRAG_UI
+ *
+ * Gemeinsame Hilfsroutinen für alle drei Masken (Meldungen, Rückfragen,
+ * Anzeige von Datenbankfehlern). Die Bibliothek wird an jede Maske angehängt
+ * (Attached Libraries -> VERTRAG_LIB).
+ *
+ * Jede Maske braucht dafür drei Alerts:
+ *   ALERT_INFO    Stil "Note",    Button1 "OK"
+ *   ALERT_FEHLER  Stil "Stop",    Button1 "OK"
+ *   ALERT_FRAGE   Stil "Caution", Button1 "Ja", Button2 "Nein"
+ ******************************************************************************/
+
+PACKAGE vertrag_ui IS
+  PROCEDURE info  (p_text IN VARCHAR2);
+  PROCEDURE fehler(p_text IN VARCHAR2);
+  FUNCTION  frage (p_text IN VARCHAR2) RETURN BOOLEAN;
+
+  -- Zeigt den fachlichen Text eines Datenbankfehlers (ORA-200xx: ...)
+  -- ohne technisches Präfix und bricht den Trigger ab.
+  PROCEDURE db_fehler(p_sqlerrm IN VARCHAR2);
+
+  -- Fügt eine Bedingung in die WHERE-Klausel eines Blocks ein und fragt ab.
+  PROCEDURE abfragen(p_block IN VARCHAR2, p_where IN VARCHAR2 DEFAULT NULL);
+END vertrag_ui;
+
+
+PACKAGE BODY vertrag_ui IS
+
+  PROCEDURE zeige(p_alert IN VARCHAR2, p_text IN VARCHAR2) IS
+    l_alert ALERT := FIND_ALERT(p_alert);
+    l_taste NUMBER;
+  BEGIN
+    SET_ALERT_PROPERTY(l_alert, ALERT_MESSAGE_TEXT, p_text);
+    l_taste := SHOW_ALERT(l_alert);
+  END zeige;
+
+  PROCEDURE info(p_text IN VARCHAR2) IS
+  BEGIN
+    zeige('ALERT_INFO', p_text);
+  END info;
+
+  PROCEDURE fehler(p_text IN VARCHAR2) IS
+  BEGIN
+    zeige('ALERT_FEHLER', p_text);
+  END fehler;
+
+  FUNCTION frage(p_text IN VARCHAR2) RETURN BOOLEAN IS
+    l_alert ALERT := FIND_ALERT('ALERT_FRAGE');
+  BEGIN
+    SET_ALERT_PROPERTY(l_alert, ALERT_MESSAGE_TEXT, p_text);
+    RETURN SHOW_ALERT(l_alert) = ALERT_BUTTON1;
+  END frage;
+
+  PROCEDURE db_fehler(p_sqlerrm IN VARCHAR2) IS
+  BEGIN
+    -- Text-Aufbereitung im Server-Package, damit Forms und APEX gleich melden
+    fehler(pkg_vertrag.fehlertext(p_sqlerrm));
+    RAISE FORM_TRIGGER_FAILURE;
+  END db_fehler;
+
+  PROCEDURE abfragen(p_block IN VARCHAR2, p_where IN VARCHAR2 DEFAULT NULL) IS
+  BEGIN
+    IF p_where IS NOT NULL THEN
+      SET_BLOCK_PROPERTY(p_block, DEFAULT_WHERE, p_where);
+    END IF;
+    GO_BLOCK(p_block);
+    EXECUTE_QUERY(NO_VALIDATE);
+  END abfragen;
+
+END vertrag_ui;

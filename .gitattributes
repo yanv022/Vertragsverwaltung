@@ -1,0 +1,13 @@
+# SQL*Plus im Linux-Container erwartet LF-Zeilenenden
+*.sql  text eol=lf
+*.pks  text eol=lf
+*.pkb  text eol=lf
+*.pls  text eol=lf
+*.csv  text eol=lf
+*.md   text eol=lf
+*.yml  text eol=lf
+
+# Oracle-Forms-Binärdateien
+*.fmb  binary
+*.pll  binary
+*.mmb  binary

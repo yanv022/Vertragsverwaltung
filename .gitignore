@@ -1,0 +1,16 @@
+# Kompilierte Oracle-Forms-Dateien
+*.fmx
+*.mmx
+*.plx
+*.err
+
+# Logs und lokale Einstellungen
+*.log
+.env
+.vscode/
+.idea/
+
+# Betriebssystem
+Thumbs.db
+desktop.ini
+.DS_Store

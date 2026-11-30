@@ -1,0 +1,23 @@
+# Lokale Entwicklungsdatenbank: Oracle Database 23ai Free
+# Start:  docker compose up -d
+# Status: docker logs -f vertrag-db   (bereit, sobald "DATABASE IS READY TO USE!" erscheint)
+#
+# Die Passwörter sind reine Entwicklungswerte für die lokale Testdatenbank.
+services:
+  oracle:
+    image: gvenzl/oracle-free:23-slim
+    container_name: vertrag-db
+    ports:
+      - "1521:1521"
+    environment:
+      ORACLE_PASSWORD: "Oracle_Dev_2026"
+    volumes:
+      - vertrag-data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD", "healthcheck.sh"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+volumes:
+  vertrag-data:
