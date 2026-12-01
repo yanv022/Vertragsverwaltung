@@ -4,6 +4,10 @@ Eine kleine, vollständige Anwendung zur Verwaltung von **Lebensversicherungsver
 Kunden, Verträge, Prämienpläne, Kündigungen und der Import von Vertragsanträgen
 eines Partners (Makler) mit Fehlerprotokoll.
 
+https://github.com/user-attachments/assets/5e69fc30-0a9e-44e2-96b9-dd021bdab9c2
+
+<sub>Demo-Video (84 Sekunden), mit deutschen Untertiteln. Zum Zuhören den Ton einschalten (KI-Stimme von ElevenLabs).</sub>
+
 Das Projekt zeigt die typischen Aufgaben rund um eine gewachsene
 Forms-Anwendung: **Pflege von Forms-Masken**, **Fachlogik in PL/SQL-Packages**,
 **Fehlerbehandlung** und **Datenaustausch mit Partnern**.
